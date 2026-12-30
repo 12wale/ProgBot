@@ -37,7 +37,7 @@ export function getConfig(): AppConfig {
     supabaseUrl: requireEnv("SUPABASE_URL"),
     supabaseServiceRoleKey: requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     geminiApiKey: requireEnv("GEMINI_API_KEY"),
-    geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+    geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
     minStockThreshold: parsePositiveInt(process.env.MIN_STOCK_THRESHOLD, 5),
     generationBatchSize: parsePositiveInt(process.env.GENERATION_BATCH_SIZE, 10),
     generationLockTtlSeconds: parsePositiveInt(

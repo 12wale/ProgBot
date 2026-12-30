@@ -262,7 +262,7 @@ async function main(): Promise<void> {
     throw new Error("GEMINI_API_KEY environment variable is required.");
   }
 
-  const model = loadEnvValue("GEMINI_MODEL") ?? "gemini-2.5-flash";
+  const model = loadEnvValue("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
   const allUnits = JSON.parse(await readFile(args.unitsFile, "utf8")) as UnitSpec[];
   const sourceVersion =
     args.sourceVersion ?? path.basename(args.pdfPath, path.extname(args.pdfPath));
