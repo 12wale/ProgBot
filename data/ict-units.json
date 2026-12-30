@@ -1,0 +1,93 @@
+[
+  {
+    "unit": 1,
+    "slug": "unit-01-what-is-information",
+    "title": "الوحدة الأولى: ما هي المعلومات؟",
+    "startPage": 7,
+    "endPage": 15
+  },
+  {
+    "unit": 2,
+    "slug": "unit-02-laws-and-rights",
+    "title": "الوحدة الثانية: القوانين والحقوق في مجتمع المعلومات",
+    "startPage": 16,
+    "endPage": 28
+  },
+  {
+    "unit": 3,
+    "slug": "unit-03-information-security",
+    "title": "الوحدة الثالثة: أمن المعلومات",
+    "startPage": 29,
+    "endPage": 47
+  },
+  {
+    "unit": 4,
+    "slug": "unit-04-it-and-society",
+    "title": "الوحدة الرابعة: تكنولوجيا المعلومات والمجتمع",
+    "startPage": 48,
+    "endPage": 52
+  },
+  {
+    "unit": 5,
+    "slug": "unit-05-communications",
+    "title": "الوحدة الخامسة: الاتصالات",
+    "startPage": 53,
+    "endPage": 60
+  },
+  {
+    "unit": 6,
+    "slug": "unit-06-information-design",
+    "title": "الوحدة السادسة: تصميم المعلومات",
+    "startPage": 61,
+    "endPage": 95
+  },
+  {
+    "unit": 7,
+    "slug": "unit-07-computers",
+    "title": "الوحدة السابعة: الكمبيوترات",
+    "startPage": 96,
+    "endPage": 106
+  },
+  {
+    "unit": 8,
+    "slug": "unit-08-networks",
+    "title": "الوحدة الثامنة: الشبكات",
+    "startPage": 107,
+    "endPage": 123
+  },
+  {
+    "unit": 9,
+    "slug": "unit-09-databases",
+    "title": "الوحدة التاسعة: قواعد البيانات",
+    "startPage": 124,
+    "endPage": 134
+  },
+  {
+    "unit": 10,
+    "slug": "unit-10-data-analysis",
+    "title": "الوحدة العاشرة: تحليل البيانات",
+    "startPage": 135,
+    "endPage": 152
+  },
+  {
+    "unit": 11,
+    "slug": "unit-11-simulation",
+    "title": "الوحدة الحادية عشر: المحاكاة",
+    "startPage": 153,
+    "endPage": 166
+  },
+  {
+    "unit": 12,
+    "slug": "unit-12-programming",
+    "title": "الوحدة الثانية عشر: البرمجة",
+    "startPage": 167,
+    "endPage": 189
+  },
+  {
+    "unit": 13,
+    "slug": "unit-13-generative-ai",
+    "title": "الوحدة الثالثة عشر: الذكاء الاصطناعي التوليدي",
+    "startPage": 190,
+    "endPage": 218
+  }
+]

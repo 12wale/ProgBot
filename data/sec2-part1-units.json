@@ -1,0 +1,34 @@
+[
+  {
+    "unit": 1,
+    "grade_year": 2,
+    "slug": "sec2-ch01-it-and-society",
+    "title": "الفصل الأول: تكنولوجيا المعلومات والمجتمع",
+    "startPage": 5,
+    "endPage": 31
+  },
+  {
+    "unit": 2,
+    "grade_year": 2,
+    "slug": "sec2-ch02-cybersecurity",
+    "title": "الفصل الثاني: الأمن السيبراني",
+    "startPage": 32,
+    "endPage": 50
+  },
+  {
+    "unit": 3,
+    "grade_year": 2,
+    "slug": "sec2-ch03-web-applications",
+    "title": "الفصل الثالث: تطبيقات الويب",
+    "startPage": 51,
+    "endPage": 68
+  },
+  {
+    "unit": 4,
+    "grade_year": 2,
+    "slug": "sec2-ch04-web-design-and-media",
+    "title": "الفصل الرابع: تصميم الويب والوسائط",
+    "startPage": 69,
+    "endPage": 95
+  }
+]

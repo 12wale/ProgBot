@@ -1,0 +1,30 @@
+{
+  "name": "bac-programming-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot for Baccalaureate programming practice powered by Vercel Functions, Supabase PostgreSQL, and Gemini API.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "import:pdf": "tsx scripts/import-pdf.ts",
+    "import:sec1": "tsx --env-file=.env scripts/import-pdf.ts --pdf ICT_Ar_Sec1_T1.pdf --units data/ict-units.json --grade 1",
+    "import:sec2-p1": "tsx --env-file=.env scripts/import-pdf.ts --pdf \"برمجة 2ث جزء اول.pdf\" --units data/sec2-part1-units.json --grade 2",
+    "import:sec2-p2": "tsx --env-file=.env scripts/import-pdf.ts --pdf \"برمجة 2ث جزء ثاني.pdf\" --units data/sec2-part2-units.json --grade 2"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "telegraf": "^4.16.3",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@vercel/node": "^5.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.7.0"
+  }
+}

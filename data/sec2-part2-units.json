@@ -1,0 +1,26 @@
+[
+  {
+    "unit": 5,
+    "grade_year": 2,
+    "slug": "sec2-ch05-data-collection-cleaning",
+    "title": "الفصل الخامس: جمع البيانات وتنقيتها",
+    "startPage": 5,
+    "endPage": 26
+  },
+  {
+    "unit": 6,
+    "grade_year": 2,
+    "slug": "sec2-ch06-analysis-and-communication",
+    "title": "الفصل السادس: التحليل والتواصل",
+    "startPage": 27,
+    "endPage": 50
+  },
+  {
+    "unit": 7,
+    "grade_year": 2,
+    "slug": "sec2-ch07-machine-learning-and-ai",
+    "title": "الفصل السابع: التعلم الآلي والذكاء الاصطناعي",
+    "startPage": 51,
+    "endPage": 77
+  }
+]
