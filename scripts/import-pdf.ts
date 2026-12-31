@@ -20,6 +20,7 @@
  *   npx tsx --env-file=.env scripts/import-pdf.ts --from-json data/extracted/sec2-ch01-it-and-society.json
  */
 
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createPartFromUri, GoogleGenAI, Type, type Schema } from "@google/genai";
@@ -114,6 +115,7 @@ function parseArgs(argv: string[]) {
       ? Number.parseInt(getFlagValue("--unit")!, 10)
       : undefined,
     all: argv.includes("--all"),
+    skipExisting: argv.includes("--skip-existing"),
     questionsPerUnit: getFlagValue("--questions")
       ? Number.parseInt(getFlagValue("--questions")!, 10)
       : 10,
@@ -173,7 +175,10 @@ function buildExtractionPrompt(
   ].join("\n");
 }
 
-async function savePayloadToSupabase(payload: ExtractedUnitPayload): Promise<void> {
+async function savePayloadToSupabase(
+  payload: ExtractedUnitPayload,
+  maxAttempts = 3,
+): Promise<void> {
   const supabaseUrl = loadEnvValue("SUPABASE_URL");
   const supabaseKey = loadEnvValue("SUPABASE_SERVICE_ROLE_KEY");
 
@@ -187,62 +192,80 @@ async function savePayloadToSupabase(payload: ExtractedUnitPayload): Promise<voi
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: topicRow, error: topicError } = await supabase
-    .from("topics")
-    .upsert(
-      {
-        title: payload.title,
-        slug: payload.slug,
-        content: payload.content,
-        grade_year: payload.grade_year ?? 1,
-        is_active: true,
-      },
-      { onConflict: "slug" },
-    )
-    .select("id")
-    .single();
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const { data: topicRow, error: topicError } = await supabase
+        .from("topics")
+        .upsert(
+          {
+            title: payload.title,
+            slug: payload.slug,
+            content: payload.content,
+            grade_year: payload.grade_year ?? 1,
+            is_active: true,
+          },
+          { onConflict: "slug" },
+        )
+        .select("id")
+        .single();
 
-  if (topicError || !topicRow) {
-    throw new Error(`Failed to upsert topic ${payload.slug}: ${topicError?.message}`);
+      if (topicError || !topicRow) {
+        throw new Error(
+          `Failed to upsert topic ${payload.slug}: ${topicError?.message}`,
+        );
+      }
+
+      const topicId = topicRow.id as string;
+
+      if (payload.questions.length === 0) {
+        console.info(`Saved topic "${payload.title}" (no questions to insert).`);
+        return;
+      }
+
+      const rows = payload.questions.map((q) => ({
+        topic_id: topicId,
+        type: q.type,
+        difficulty: q.difficulty,
+        question: q.question,
+        code: q.code,
+        options: q.options,
+        correct_answer: q.correct_answer,
+        explanation: q.explanation,
+        fingerprint: q.fingerprint,
+        source_version: payload.source_version,
+      }));
+
+      const { data: insertedRows, error: qError } = await supabase
+        .from("questions")
+        .upsert(rows, {
+          onConflict: "topic_id,fingerprint",
+          ignoreDuplicates: true,
+        })
+        .select("id");
+
+      if (qError) {
+        throw new Error(
+          `Failed to insert questions for ${payload.slug}: ${qError.message}`,
+        );
+      }
+
+      console.info(
+        `Supabase synced: [${GRADE_YEAR_LABELS[payload.grade_year ?? 1]}] "${payload.title}", inserted=${insertedRows?.length ?? 0}/${rows.length} questions.`,
+      );
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxAttempts) {
+        console.warn(
+          `Supabase sync attempt ${attempt}/${maxAttempts} failed for ${payload.slug}, retrying...`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+      }
+    }
   }
 
-  const topicId = topicRow.id as string;
-
-  if (payload.questions.length === 0) {
-    console.info(`Saved topic "${payload.title}" (no questions to insert).`);
-    return;
-  }
-
-  const rows = payload.questions.map((q) => ({
-    topic_id: topicId,
-    type: q.type,
-    difficulty: q.difficulty,
-    question: q.question,
-    code: q.code,
-    options: q.options,
-    correct_answer: q.correct_answer,
-    explanation: q.explanation,
-    fingerprint: q.fingerprint,
-    source_version: payload.source_version,
-  }));
-
-  const { data: insertedRows, error: qError } = await supabase
-    .from("questions")
-    .upsert(rows, {
-      onConflict: "topic_id,fingerprint",
-      ignoreDuplicates: true,
-    })
-    .select("id");
-
-  if (qError) {
-    throw new Error(
-      `Failed to insert questions for ${payload.slug}: ${qError.message}`,
-    );
-  }
-
-  console.info(
-    `Supabase synced: [${GRADE_YEAR_LABELS[payload.grade_year ?? 1]}] "${payload.title}", inserted=${insertedRows?.length ?? 0}/${rows.length} questions.`,
-  );
+  throw lastError;
 }
 
 async function main(): Promise<void> {
@@ -284,9 +307,14 @@ async function main(): Promise<void> {
 
   const ai = new GoogleGenAI({ apiKey: geminiApiKey });
   console.info(`Uploading PDF once to Gemini Files API: ${args.pdfPath}`);
+  // Read into a Blob so non-ASCII (e.g. Arabic) filenames never leak into HTTP headers.
+  const pdfBytes = await readFile(args.pdfPath);
+  const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
+  const asciiDisplayName =
+    sourceVersion.replace(/[^\x20-\x7E]/g, "").trim() || "curriculum-pdf";
   const uploaded = await ai.files.upload({
-    file: args.pdfPath,
-    config: { mimeType: "application/pdf" },
+    file: pdfBlob,
+    config: { mimeType: "application/pdf", displayName: asciiDisplayName },
   });
 
   if (!uploaded.name) {
@@ -299,24 +327,53 @@ async function main(): Promise<void> {
 
     for (const unit of targetUnits) {
       const gradeYear: GradeYear = args.gradeYear ?? unit.grade_year ?? 1;
+      const outPath = path.join(args.outputDir, `${unit.slug}.json`);
+
+      if (args.skipExisting && existsSync(outPath)) {
+        console.info(
+          `\nSkipping already extracted [${GRADE_YEAR_LABELS[gradeYear]}] Unit ${unit.unit}: ${unit.title}`,
+        );
+        continue;
+      }
+
       console.info(
         `\nExtracting [${GRADE_YEAR_LABELS[gradeYear]}] Unit ${unit.unit}: ${unit.title} (PDF pages ${unit.startPage}-${unit.endPage})...`,
       );
 
-      const response = await ai.models.generateContent({
-        model,
-        contents: [
-          pdfPart,
-          buildExtractionPrompt(unit, gradeYear, args.questionsPerUnit),
-        ],
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: extractionSchema,
-          temperature: 0.3,
-        },
-      });
-
-      const rawText = response.text?.trim();
+      let rawText: string | undefined;
+      for (let attempt = 1; attempt <= 4; attempt += 1) {
+        try {
+          const response = await ai.models.generateContent({
+            model,
+            contents: [
+              pdfPart,
+              buildExtractionPrompt(unit, gradeYear, args.questionsPerUnit),
+            ],
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: extractionSchema,
+              temperature: 0.3,
+            },
+          });
+          rawText = response.text?.trim();
+          break;
+        } catch (error) {
+          const status = (error as { status?: number })?.status;
+          const isRetryable =
+            status === 503 ||
+            status === 429 ||
+            status === 500 ||
+            (error instanceof TypeError && /fetch failed/i.test(error.message));
+          if (!isRetryable || attempt === 4) {
+            throw error;
+          }
+          const waitMs = attempt * 10000;
+          console.warn(
+            `Gemini returned transient error (status=${status ?? "network"}) for unit ${unit.unit}. Retrying in ${waitMs / 1000}s (attempt ${attempt}/4)...`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+        }
+      }
       if (!rawText) {
         throw new Error(`Gemini returned empty output for unit ${unit.unit}.`);
       }
@@ -359,7 +416,6 @@ async function main(): Promise<void> {
         rejected_count: rejectedCount,
       };
 
-      const outPath = path.join(args.outputDir, `${unit.slug}.json`);
       await writeFile(outPath, JSON.stringify(payload, null, 2), "utf8");
       console.info(
         `Saved ${outPath} (valid=${validQuestions.length}, rejected=${rejectedCount})`,
